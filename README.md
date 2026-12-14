@@ -27,6 +27,7 @@ npx expo lint
 | `assignment-2` | Controlled search with Clear button and "Searching for" preview; typed categories; reusable `CategoryCard` grid |
 | `assignment-3` | Root Stack + `(tabs)` group; one dynamic `category/[id]` screen; "Category not found" fallback |
 | `assignment-4` | Typed `Product` data linked by `categoryId`; `products.filter` per category; reusable `ProductCard` with ADD alert |
+| `assignment-5` | Two-column `FlatList` catalog with header and empty states; separate "Category not found" view; final README |
 
 ## Assignment 1: Static Home
 
@@ -68,3 +69,119 @@ npx expo lint
 - `price` is stored as a number. The ₹ sign is only added in the UI.
 - **ADD** shows a product-specific alert: "Cart coming soon: <name> (₹price) can't be added yet." There is no cart state, counter or storage.
 - This milestone renders products with `ScrollView` + `map` (`key={product.id}`) in a two-column `flexWrap` grid.
+
+## Assignment 5: Complete Browsing Experience
+
+- The `ScrollView` + `map` product list is replaced by `FlatList`:
+  - `data={categoryProducts}`
+  - `renderItem={({ item }) => <ProductCard product={item} onAdd={handleAdd} />}`
+  - `keyExtractor={(item) => item.id}`
+  - `numColumns={2}`, with `columnWrapperStyle` spacing the two cards in each row
+  - `ListHeaderComponent` shows the category title and item count
+  - `ListEmptyComponent` shows "Nothing on the shelf yet"
+- **Valid but empty**: `lab-safety` ("Lab Coats & Safety") is a real category with no products, so it shows the dashed empty card. It is kept in the data so the empty state can always be tested.
+- **Invalid ID**: `/category/999` returns early with a separate "Category not found" view and a Back to Home button. The FlatList is never rendered.
+- `SafeAreaView` uses `edges={['left', 'right', 'bottom']}` on the category screen because the Stack header already handles the top inset.
+
+---
+
+## Navigation flow
+
+```
+Root Stack (src/app/_layout.tsx)
+├── (tabs)  ── NativeTabs, header hidden
+│   ├── Home     (tabs)/index.tsx    search + category grid
+│   └── Explore  (tabs)/explore.tsx  campus tips
+└── category/[id]                    pushed on top of the tabs
+        id valid + products   → FlatList of ProductCards
+        id valid + no products → ListEmptyComponent
+        id unknown            → "Category not found"
+
+Home ──tap CategoryCard──► router.push({ pathname: '/category/[id]', params: { id } })
+category/[id] ──Back──► Home
+ProductCard ──ADD──► Alert ("Cart coming soon")
+```
+
+## Folder tree
+
+```
+src/
+  app/
+    _layout.tsx          root Stack
+    (tabs)/
+      _layout.tsx        NativeTabs: Home + Explore
+      index.tsx          Home
+      explore.tsx        Explore
+    category/
+      [id].tsx           dynamic category screen
+  components/
+    CategoryCard.tsx
+    ProductCard.tsx
+  data/
+    categories.ts        Category type + 6 categories
+    products.ts          Product type + 12 products
+  theme/
+    colors.ts            shared palette
+```
+
+## TypeScript models
+
+```ts
+export type Category = {
+  id: string;
+  name: string;
+  image: string;
+};
+
+export type Product = {
+  id: string;
+  categoryId: string; // refers to Category.id
+  name: string;
+  price: number;      // rupees; "₹" is added in the UI
+  quantity: string;   // pack size, e.g. "Set of 12"
+  image: string;
+};
+
+type CategoryCardProps = { category: Category; onPress: (category: Category) => void };
+type ProductCardProps  = { product: Product;  onAdd: (product: Product) => void };
+```
+
+## Catalog
+
+| Category ID | Name | Products |
+| --- | --- | --- |
+| `stationery` | Lecture Stationery | 3 |
+| `snacks` | Late-Night Snacks | 2 |
+| `study-gear` | Study Gear | 3 |
+| `bottles` | Bottles & Sippers | 2 |
+| `room-essentials` | Hostel Room Essentials | 2 |
+| `lab-safety` | Lab Coats & Safety | 0 (empty-state test) |
+
+## Test scenarios
+
+| # | Steps | Expected |
+| --- | --- | --- |
+| 1 | Open the app | Home shows the header (name, tagline, campus badge, location), search box and category grid |
+| 2 | Type `  pens ` in search | Clear button appears; "Searching for: pens" (trimmed) appears |
+| 3 | Type only spaces | Clear button shows, preview stays hidden |
+| 4 | Tap Clear | Input empties; Clear and preview disappear |
+| 5 | Tap each of the 6 category cards | Correct category opens, with its name as the header title |
+| 6 | Open Study Gear | Only the clipboard, mouse and headphones, 2 per row, header says "3 items" |
+| 7 | Tap ADD on Wireless Mouse | Alert: "Cart coming soon", naming the mouse and ₹449 |
+| 8 | Open Lab Coats & Safety | "0 items" header plus "Nothing on the shelf yet" |
+| 9 | Open `/category/999` (Expo web URL or deep link `campusstoremobile://category/999`) | "Category not found" view, no crash |
+| 10 | Press Back on any category screen | Returns to Home; search text and tabs still there |
+| 11 | Switch to Explore and back | Tabs work; category screens open above the tabs |
+| 12 | Turn off network | Images fail, and cards show a lettered fallback block instead |
+
+## Screenshots
+
+Captured from the Expo web preview at a 390 px phone width. On web, `NativeTabs` draws the tab switcher at the top. On Android and iOS it is a bottom tab bar.
+
+| Home | Explore | Products | Empty category | Invalid ID |
+| --- | --- | --- | --- | --- |
+| ![Home](docs/screenshots/home.png) | ![Explore](docs/screenshots/explore.png) | ![Products](docs/screenshots/category-products.png) | ![Empty](docs/screenshots/category-empty.png) | ![Not found](docs/screenshots/category-not-found.png) |
+
+## Out of scope (on purpose)
+
+No authentication, API calls, database, AsyncStorage, Redux/Context, cart or quantity state, payments, animations or external UI libraries. **ADD** only shows an alert.
