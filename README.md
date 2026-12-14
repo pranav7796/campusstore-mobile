@@ -25,6 +25,7 @@ npx expo lint
 | --- | --- |
 | `assignment-1` | Static Home: header row, search box, "Shop by Category" intro, safe area, StyleSheet |
 | `assignment-2` | Controlled search with Clear button and "Searching for" preview; typed categories; reusable `CategoryCard` grid |
+| `assignment-3` | Root Stack + `(tabs)` group; one dynamic `category/[id]` screen; "Category not found" fallback |
 
 ## Assignment 1: Static Home
 
@@ -44,3 +45,15 @@ npx expo lint
   If the remote image fails to load, the card shows the category's first letter instead.
 - Home renders `categories.map(...)` with `key={category.id}` into a two-column grid (`flexWrap: 'wrap'`, cards at `width: '48%'`).
 - Tapping a card shows `Alert.alert(category.name, ...)`.
+
+## Assignment 3: Category Navigation
+
+- `src/app/_layout.tsx` is the root `Stack`. Its first screen is the `(tabs)` group, with the header hidden.
+- `src/app/(tabs)/_layout.tsx` keeps the template's native tab navigator (`NativeTabs`) with the Home and Explore tabs.
+- Home calls `router.push({ pathname: '/category/[id]', params: { id: category.id } })` inside the card's `onPress` callback.
+- `src/app/category/[id].tsx` is the only category screen:
+  - `const { id } = useLocalSearchParams<{ id: string }>()`
+  - `categories.find((item) => item.id === id)`
+  - `<Stack.Screen options={{ title: category?.name ?? 'Category' }} />`
+- An unknown ID such as `/category/999` shows "Category not found" with a Back to Home button. It does not crash.
+- The category screen opens in the root Stack, above the tabs. The Stack's Back button returns to Home.
