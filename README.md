@@ -24,6 +24,7 @@ npx expo lint
 | Tag | What it adds |
 | --- | --- |
 | `assignment-1` | Static Home: header row, search box, "Shop by Category" intro, safe area, StyleSheet |
+| `assignment-2` | Controlled search with Clear button and "Searching for" preview; typed categories; reusable `CategoryCard` grid |
 
 ## Assignment 1: Static Home
 
@@ -32,3 +33,14 @@ npx expo lint
 - Search `TextInput` has a placeholder. It is uncontrolled in this milestone.
 - `ScrollView` holds the "Shop by Category" title and intro text, so small phones can scroll.
 - Every string is inside `<Text>`. All styles are in `StyleSheet.create`, and colours come from `src/theme/colors.ts`.
+
+## Assignment 2: Interactive Home and Data-Driven Categories
+
+- `searchQuery` is held in `useState`. The `TextInput` gets `value={searchQuery}` and `onChangeText={setSearchQuery}`, which makes it a controlled input.
+- **Clear** only appears when `searchQuery.length > 0`.
+- "Searching for: ..." only appears when `searchQuery.trim()` is not empty. Nothing is filtered yet.
+- `src/data/categories.ts` exports `type Category = { id; name; image }` and a typed `Category[]` with 5 campus categories.
+- `src/components/CategoryCard.tsx` takes `category: Category` and `onPress: (category: Category) => void`. It renders a `Pressable` card with an accessibility label, an `Image` and the name.
+  If the remote image fails to load, the card shows the category's first letter instead.
+- Home renders `categories.map(...)` with `key={category.id}` into a two-column grid (`flexWrap: 'wrap'`, cards at `width: '48%'`).
+- Tapping a card shows `Alert.alert(category.name, ...)`.
