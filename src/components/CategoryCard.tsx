@@ -27,7 +27,6 @@ export default function CategoryCard({ category, onPress }: CategoryCardProps) {
         <Image
           source={{ uri: category.image }}
           style={styles.image}
-          accessibilityIgnoresInvertColors
           onError={() => setImageFailed(true)}
         />
       )}

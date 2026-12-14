@@ -16,7 +16,8 @@ export default function CategoryScreen() {
   const category = categories.find((item) => item.id === id);
   const categoryProducts = products.filter((product) => product.categoryId === id);
 
-  const goHome = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  // Optional chaining + nullish fallback: unknown ids get the generic 'Category' title.
+  const screenTitle = category?.name ?? 'Category';
 
   const handleAdd = (product: Product) => {
     Alert.alert('Cart coming soon', `${product.name} (₹${product.price}) can't be added yet.`);
@@ -26,7 +27,7 @@ export default function CategoryScreen() {
   if (!category) {
     return (
       <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
-        <Stack.Screen options={{ title: 'Not found' }} />
+        <Stack.Screen options={{ title: screenTitle }} />
         <View style={styles.messageCard}>
           <Text style={styles.messageIcon}>?</Text>
           <Text style={styles.messageTitle}>Category not found</Text>
@@ -34,7 +35,10 @@ export default function CategoryScreen() {
             There is no category with ID &quot;{id ?? 'unknown'}&quot;. The link may be wrong or
             the category was removed.
           </Text>
-          <Pressable style={styles.button} onPress={goHome} accessibilityRole="button">
+          <Pressable
+            style={styles.button}
+            onPress={() => router.push('/')}
+            accessibilityRole="button">
             <Text style={styles.buttonText}>Back to Home</Text>
           </Pressable>
         </View>
@@ -45,7 +49,7 @@ export default function CategoryScreen() {
   // Case 2: a real category. FlatList renders its products (or the empty state).
   return (
     <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
+      <Stack.Screen options={{ title: screenTitle }} />
       <FlatList
         data={categoryProducts}
         keyExtractor={(item) => item.id}
