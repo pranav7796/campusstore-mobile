@@ -1,56 +1,34 @@
-# Welcome to your Expo app 👋
+# CampusStore
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A mobile app for browsing campus essentials: stationery, snacks, study gear, bottles and hostel-room items.
+It is browse-only. There is no checkout, cart, login or backend.
 
-## Get started
+Built with Expo, Expo Router, TypeScript and React Native core components, using local mock data.
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run it
 
 ```bash
-npm run reset-project
+npm install
+npx expo start        # press a (Android), i (iOS) or w (web), or scan the QR code with Expo Go
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Checks:
 
-### Other setup steps
+```bash
+npx tsc --noEmit
+npx expo lint
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Milestones
 
-## Learn more
+| Tag | What it adds |
+| --- | --- |
+| `assignment-1` | Static Home: header row, search box, "Shop by Category" intro, safe area, StyleSheet |
 
-To learn more about developing your project with Expo, look at the following resources:
+## Assignment 1: Static Home
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- `SafeAreaView` (from `react-native-safe-area-context`) keeps the header clear of the notch and status bar.
+- Header uses `flexDirection: 'row'` with `justifyContent: 'space-between'`: brand and tagline on the left, a campus badge on the right.
+- Search `TextInput` has a placeholder. It is uncontrolled in this milestone.
+- `ScrollView` holds the "Shop by Category" title and intro text, so small phones can scroll.
+- Every string is inside `<Text>`. All styles are in `StyleSheet.create`, and colours come from `src/theme/colors.ts`.
