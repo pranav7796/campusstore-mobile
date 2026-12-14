@@ -1,28 +1,30 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import ProductCard from '@/components/ProductCard';
 import { categories } from '@/data/categories';
+import { products, type Product } from '@/data/products';
 import { colors } from '@/theme/colors';
 
 export default function CategoryScreen() {
   const router = useRouter();
   // One dynamic screen for every category: the id comes from the URL, e.g. /category/snacks
   const { id } = useLocalSearchParams<{ id: string }>();
+
+  // find -> exactly one category (or undefined); filter -> every product linked to it.
   const category = categories.find((item) => item.id === id);
+  const categoryProducts = products.filter((product) => product.categoryId === id);
 
-  return (
-    <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
+  const handleAdd = (product: Product) => {
+    Alert.alert('Cart coming soon', `${product.name} (₹${product.price}) can't be added yet.`);
+  };
 
-      {category ? (
-        <View style={styles.card}>
-          <Text style={styles.eyebrow}>Category ID: {category.id}</Text>
-          <Text style={styles.title}>{category.name}</Text>
-          <Text style={styles.body}>Products for this category are coming next.</Text>
-        </View>
-      ) : (
-        <View style={styles.card}>
+  if (!category) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
+        <Stack.Screen options={{ title: 'Category' }} />
+        <View style={styles.notFound}>
           <Text style={styles.title}>Category not found</Text>
           <Text style={styles.body}>
             We could not find a category with ID &quot;{id ?? 'unknown'}&quot;. It may have been
@@ -35,14 +37,46 @@ export default function CategoryScreen() {
             <Text style={styles.buttonText}>Back to Home</Text>
           </Pressable>
         </View>
-      )}
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
+      <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.title}>{category.name}</Text>
+        <Text style={styles.body}>
+          {categoryProducts.length} item{categoryProducts.length === 1 ? '' : 's'} available on campus
+        </Text>
+
+        <View style={styles.grid}>
+          {categoryProducts.map((product) => (
+            <View key={product.id} style={styles.gridItem}>
+              <ProductCard product={product} onAdd={handleAdd} />
+            </View>
+          ))}
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.paper, padding: 20 },
-  card: {
+  safe: { flex: 1, backgroundColor: colors.paper },
+  content: { padding: 16, paddingBottom: 32 },
+  title: { fontSize: 22, fontWeight: '800', color: colors.navy },
+  body: { fontSize: 15, lineHeight: 22, color: colors.inkSoft, marginTop: 4 },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 14,
+    marginTop: 16,
+  },
+  gridItem: { width: '48%' },
+  notFound: {
+    margin: 20,
     backgroundColor: colors.card,
     borderRadius: 16,
     padding: 20,
@@ -50,9 +84,6 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     gap: 8,
   },
-  eyebrow: { fontSize: 12, color: colors.inkSoft, textTransform: 'uppercase' },
-  title: { fontSize: 22, fontWeight: '800', color: colors.navy },
-  body: { fontSize: 15, lineHeight: 22, color: colors.inkSoft },
   button: {
     alignSelf: 'flex-start',
     marginTop: 8,

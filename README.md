@@ -26,6 +26,7 @@ npx expo lint
 | `assignment-1` | Static Home: header row, search box, "Shop by Category" intro, safe area, StyleSheet |
 | `assignment-2` | Controlled search with Clear button and "Searching for" preview; typed categories; reusable `CategoryCard` grid |
 | `assignment-3` | Root Stack + `(tabs)` group; one dynamic `category/[id]` screen; "Category not found" fallback |
+| `assignment-4` | Typed `Product` data linked by `categoryId`; `products.filter` per category; reusable `ProductCard` with ADD alert |
 
 ## Assignment 1: Static Home
 
@@ -57,3 +58,13 @@ npx expo lint
   - `<Stack.Screen options={{ title: category?.name ?? 'Category' }} />`
 - An unknown ID such as `/category/999` shows "Category not found" with a Back to Home button. It does not crash.
 - The category screen opens in the root Stack, above the tabs. The Stack's Back button returns to Home.
+
+## Assignment 4: Product Data and Reusable Cards
+
+- `src/data/products.ts` exports `type Product = { id; categoryId; name; price: number; quantity; image }` and 12 products spread over 5 categories. Each category has at least 2.
+- `product.categoryId` holds a real `Category.id`. That is the only link between the two arrays.
+- The category screen runs `products.filter((product) => product.categoryId === id)`, so a product can only show up in its own category.
+- `src/components/ProductCard.tsx` takes `product: Product` and `onAdd: (product: Product) => void`. It shows the image, the name (limited to 2 lines with `numberOfLines={2}`), the pack size, `₹{product.price}` and an **ADD** button.
+- `price` is stored as a number. The ₹ sign is only added in the UI.
+- **ADD** shows a product-specific alert: "Cart coming soon: <name> (₹price) can't be added yet." There is no cart state, counter or storage.
+- This milestone renders products with `ScrollView` + `map` (`key={product.id}`) in a two-column `flexWrap` grid.
