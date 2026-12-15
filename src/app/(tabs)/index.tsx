@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
-import { categories, type Category } from '@/data/categories';
 import { colors } from '@/theme/colors';
+import { toCategory, type Category } from '@/types/category';
+import { supabase, supabaseConfigError } from '../../../utils/supabase';
 
 export default function HomeScreen() {
   // Controlled input: the TextInput always shows whatever is stored in searchQuery.
@@ -13,6 +14,48 @@ export default function HomeScreen() {
   const trimmedQuery = searchQuery.trim();
 
   const router = useRouter();
+
+  // Live categories from Supabase, plus the two flags that decide what the grid area shows.
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Runs once when Home mounts (empty dependency array).
+  useEffect(() => {
+    // Set to false in the cleanup. If Home unmounts before the request finishes,
+    // we must not update state any more (that response is "stale").
+    let isActive = true;
+
+    async function loadCategories() {
+      if (!supabase) {
+        setErrorMessage(supabaseConfigError);
+        setIsLoading(false);
+        return;
+      }
+      try {
+        // Ask only for the columns the card needs.
+        const { data, error } = await supabase
+          .from('category')
+          .select('id, name, image')
+          .order('id', { ascending: true });
+        if (!isActive) return;
+        if (error) {
+          setErrorMessage(`Could not load categories: ${error.message}`);
+        } else {
+          setCategories((data ?? []).map(toCategory)); // numeric ids -> string ids
+        }
+      } catch {
+        if (!isActive) return;
+        setErrorMessage('Could not load categories. Check your internet connection.');
+      }
+      if (isActive) setIsLoading(false);
+    }
+
+    loadCategories();
+    return () => {
+      isActive = false;
+    };
+  }, []);
 
   // Navigation happens only when a card is pressed, so push lives inside the callback.
   const handleCategoryPress = (category: Category) => {
@@ -73,11 +116,31 @@ export default function HomeScreen() {
             essentials for your hostel room — all in one place on campus.
           </Text>
 
-          <View style={styles.grid}>
-            {categories.map((category) => (
-              <CategoryCard key={category.id} category={category} onPress={handleCategoryPress} />
-            ))}
-          </View>
+          {/* Exactly one of these four shows: loading, error, empty, or the grid. */}
+          {isLoading ? (
+            <View style={styles.statusBox}>
+              <ActivityIndicator color={colors.navy} />
+              <Text style={styles.statusText}>Loading categories…</Text>
+            </View>
+          ) : errorMessage ? (
+            <View style={[styles.statusBox, styles.errorBox]}>
+              <Text style={styles.statusTitle}>Something went wrong</Text>
+              <Text style={styles.statusText}>{errorMessage}</Text>
+            </View>
+          ) : categories.length === 0 ? (
+            <View style={styles.statusBox}>
+              <Text style={styles.statusTitle}>No categories yet</Text>
+              <Text style={styles.statusText}>
+                The campus store hasn&apos;t added any categories. Check back soon.
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.grid}>
+              {categories.map((category) => (
+                <CategoryCard key={category.id} category={category} onPress={handleCategoryPress} />
+              ))}
+            </View>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -139,6 +202,19 @@ const styles = StyleSheet.create({
   section: { paddingHorizontal: 20, marginTop: 24 },
   sectionTitle: { fontSize: 20, fontWeight: '800', color: colors.navy },
   sectionText: { fontSize: 15, lineHeight: 22, color: colors.inkSoft, marginTop: 6 },
+  statusBox: {
+    marginTop: 16,
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 20,
+    alignItems: 'center',
+    gap: 8,
+  },
+  errorBox: { borderColor: colors.danger },
+  statusTitle: { fontSize: 17, fontWeight: '800', color: colors.navy, textAlign: 'center' },
+  statusText: { fontSize: 14, lineHeight: 20, color: colors.inkSoft, textAlign: 'center' },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -1,6 +1,6 @@
 export type Product = {
   id: string;
-  categoryId: string; // must match a Category.id in categories.ts
+  categoryId: string; // A9 temporary: matches the real database category id (4–8)
   name: string;
   price: number; // plain number in rupees; the UI adds the ₹ sign
   quantity: string; // pack size shown to students, e.g. "Pack of 2"
@@ -13,7 +13,7 @@ export const products: Product[] = [
   // Lecture Stationery
   {
     id: 'p-101',
-    categoryId: 'stationery',
+    categoryId: '4',
     name: 'Ruled Notebook for Lecture Notes',
     price: 85,
     quantity: '180 pages',
@@ -21,7 +21,7 @@ export const products: Product[] = [
   },
   {
     id: 'p-102',
-    categoryId: 'stationery',
+    categoryId: '4',
     name: 'Colour Pencil Set for Engineering Drawing',
     price: 120,
     quantity: 'Set of 12',
@@ -29,7 +29,7 @@ export const products: Product[] = [
   },
   {
     id: 'p-103',
-    categoryId: 'stationery',
+    categoryId: '4',
     name: 'Spiral Sketch Pad',
     price: 150,
     quantity: 'A4, 60 sheets',
@@ -39,7 +39,7 @@ export const products: Product[] = [
   // Late-Night Snacks
   {
     id: 'p-201',
-    categoryId: 'snacks',
+    categoryId: '5',
     name: 'Masala Potato Chips',
     price: 30,
     quantity: '90 g pack',
@@ -47,7 +47,7 @@ export const products: Product[] = [
   },
   {
     id: 'p-202',
-    categoryId: 'snacks',
+    categoryId: '5',
     name: 'Choco-Chip Cookies from the Canteen Bakery',
     price: 60,
     quantity: 'Box of 6',
@@ -57,7 +57,7 @@ export const products: Product[] = [
   // Study Gear
   {
     id: 'p-301',
-    categoryId: 'study-gear',
+    categoryId: '6',
     name: 'Exam Clipboard with Pad',
     price: 95,
     quantity: '1 unit',
@@ -65,7 +65,7 @@ export const products: Product[] = [
   },
   {
     id: 'p-302',
-    categoryId: 'study-gear',
+    categoryId: '6',
     name: 'Wireless Mouse for Library Laptops',
     price: 449,
     quantity: '1 unit',
@@ -73,7 +73,7 @@ export const products: Product[] = [
   },
   {
     id: 'p-303',
-    categoryId: 'study-gear',
+    categoryId: '6',
     name: 'Over-Ear Headphones',
     price: 899,
     quantity: '1 unit',
@@ -83,7 +83,7 @@ export const products: Product[] = [
   // Bottles & Sippers
   {
     id: 'p-401',
-    categoryId: 'bottles',
+    categoryId: '7',
     name: 'Insulated Steel Bottle',
     price: 349,
     quantity: '750 ml',
@@ -91,7 +91,7 @@ export const products: Product[] = [
   },
   {
     id: 'p-402',
-    categoryId: 'bottles',
+    categoryId: '7',
     name: 'Packaged Drinking Water',
     price: 20,
     quantity: '1 litre',
@@ -101,7 +101,7 @@ export const products: Product[] = [
   // Hostel Room Essentials
   {
     id: 'p-501',
-    categoryId: 'room-essentials',
+    categoryId: '8',
     name: 'Wooden Study Stool',
     price: 799,
     quantity: '1 unit',
@@ -109,7 +109,7 @@ export const products: Product[] = [
   },
   {
     id: 'p-502',
-    categoryId: 'room-essentials',
+    categoryId: '8',
     name: 'Canvas Laundry Tote',
     price: 199,
     quantity: '1 bag',

@@ -9,8 +9,18 @@ Built with Expo, Expo Router, TypeScript and React Native core components, using
 
 ```bash
 npm install
+cp .env.example .env  # then fill in your Supabase Project URL and publishable key
 npx expo start        # press a (Android), i (iOS) or w (web), or scan the QR code with Expo Go
 ```
+
+`.env` needs two values from your Supabase project (Dashboard → Project Settings → API / API Keys):
+
+```
+EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+EXPO_PUBLIC_SUPABASE_KEY=sb_publishable_...
+```
+
+Use the **publishable** key only. Without `.env`, the app still opens and shows a "Supabase is not configured" message.
 
 Checks:
 
@@ -31,6 +41,7 @@ npx expo lint
 | `assignment-6` | Supabase project + relational schema (`category`, `products`), constraints, RLS on (`database/schema.sql`) |
 | `assignment-7` | Seeded 6 categories + 16 products by category name (`database/seed.sql`); SQL exercises (`database/queries.sql`) |
 | `assignment-8` | Read-only Data API: revoke all, grant SELECT, SELECT-only RLS policies (`database/permissions.sql`); curl/Postman tests |
+| `assignment-9` | `@supabase/supabase-js` client in `utils/supabase.ts`; Home loads live categories with loading/error/empty states |
 
 ## Assignment 1: Static Home
 
@@ -146,6 +157,19 @@ The one manual Table Editor insertion is described in [docs/TODO-for-me.md](docs
 
 **Evidence:** [docs/evidence/assignment-8](docs/evidence/assignment-8/README.md) has the redacted request and response output, the privilege and policy queries,
 dashboard screenshots, a 40 s live API video, and the explanation of exposure vs privileges vs policies.
+
+## Assignment 9: Expo + Supabase, Live Home Categories
+
+- `@supabase/supabase-js` was installed with `npx expo install`. [`utils/supabase.ts`](utils/supabase.ts) builds the client from
+  `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY`. If either is missing it doesn't crash: it exports `supabase = null` and a readable error message.
+- `Category` moved to [`src/types/category.ts`](src/types/category.ts). `toCategory()` turns the database's numeric `id` into a string, because route params are strings.
+- **Home** fetches `select('id, name, image')` once per mount (`useEffect` with `[]`). An `isActive` flag set to false in the cleanup ignores a response that
+  arrives after Home has unmounted. The screen shows exactly one of: **loading**, **error**, **empty** or the **`CategoryCard` grid**. It never falls back to local data.
+- Search preview, Clear, tabs and navigation are unchanged. Tapping a card pushes `/category/<database id>`.
+- **Temporary (until A10):** the category screen still uses the A5 local product arrays. Their category ids were changed to the real database ids (4–9) so navigation matches.
+
+**Evidence:** [docs/evidence/assignment-9](docs/evidence/assignment-9/README.md). It has the live demo (16/16 checks), a database rename shown after remount and then restored,
+controlled loading/empty/error/network tests (8/8), a missing-config build (3/3), typecheck and lint.
 
 ## Navigation flow
 

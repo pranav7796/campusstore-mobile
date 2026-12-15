@@ -38,3 +38,15 @@ Decisions made while building A6–A10 unattended. Each line says what was decid
 - **The `is_available` test used product 16** and was restored to `true` straight away (checked afterwards).
 - **The publishable key was written to `.env`**, which is git-ignored (checked with `git check-ignore`). Every evidence file was grepped for the key before committing.
 - **The "Automatically expose new tables" project setting was left unchanged**, with a recommendation to turn it off in TODO-for-me.md. Changing project settings wasn't part of the task.
+
+## A9 — SDK and live Home categories
+- **Only `@supabase/supabase-js` was added.** It was installed with `npx expo install`. `expo-sqlite`, which the Expo/Supabase guide uses to store login sessions, was **not** added, because the app has no login. The client sets `persistSession: false`, `autoRefreshToken: false` and `detectSessionInUrl: false`. No URL polyfill is needed: the Expo docs (SDK 58) say Expo already provides `URL`.
+- **Variable names are `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_KEY`**, as in the brief. The Expo guide uses `…_PUBLISHABLE_KEY`, but the brief wins. They are read as `process.env.NAME`, because Expo only inlines that exact form.
+- **When config is missing**, `supabase` is `null` and a message is exported instead of throwing, so importing the module can never crash the app.
+- **`utils/supabase.ts` is at the repo root**, as the brief's tree requires. It is imported with a relative path (`../../../utils/supabase`) rather than adding a new tsconfig alias, to keep things simple.
+- **Stale-response guard:** a local `isActive` flag set to false in the effect cleanup. It's simpler for a student to explain than AbortController.
+- **Errors:** both Supabase's `{ error }` result and a thrown exception are handled (try/catch).
+- **The A9 checkpoint keeps the local products.** Local category ids were changed to the real database ids (4–9), as the brief suggests ("align temporary local records with the seeded IDs").
+- **Empty, error and loading states were tested with Playwright network interception** (controlled responses). Missing config was tested with a separate `expo export` built with `EXPO_NO_DOTENV=1`. A plain second dev server didn't work, because Metro's shared cache kept the inlined values.
+- **The database rename test** used category 7 and was restored straight away.
+- **Known web-only quirk (not changed):** `NativeTabs` draws a tab pill over the header on web. It was already in A5 and doesn't happen on native.
