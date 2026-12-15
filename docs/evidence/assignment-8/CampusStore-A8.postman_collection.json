@@ -1,0 +1,57 @@
+{
+  "info": {
+    "name": "CampusStore A8 - Data API",
+    "description": "Read-only Supabase Data API tests. Fill in the collection variables baseUrl (Project URL, e.g. https://<ref>.supabase.co) and publishableKey (sb_publishable_...) before running. Never put a secret/service-role key here.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      { "key": "key", "value": "apikey", "type": "string" },
+      { "key": "value", "value": "{{publishableKey}}", "type": "string" },
+      { "key": "in", "value": "header", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "" },
+    { "key": "publishableKey", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. GET all categories",
+      "request": { "method": "GET", "url": "{{baseUrl}}/rest/v1/category?select=id,name,image&order=id" }
+    },
+    {
+      "name": "2. GET all products",
+      "request": { "method": "GET", "url": "{{baseUrl}}/rest/v1/products?select=id,name,quantity,price,category_id&order=id" }
+    },
+    {
+      "name": "3. GET products by category id (Study Gear = 6)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/rest/v1/products?select=id,name,price,category_id&category_id=eq.6&order=id" }
+    },
+    {
+      "name": "4. GET products under 100 sorted by price",
+      "request": { "method": "GET", "url": "{{baseUrl}}/rest/v1/products?select=id,name,price&price=lt.100&order=price.asc" }
+    },
+    {
+      "name": "5. GET product 12 (before write test)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/rest/v1/products?select=id,name,price&id=eq.12" }
+    },
+    {
+      "name": "6. PATCH product 12 same price (expect 401 permission denied)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Prefer", "value": "return=representation" }
+        ],
+        "body": { "mode": "raw", "raw": "{\"price\":449}" },
+        "url": "{{baseUrl}}/rest/v1/products?id=eq.12"
+      }
+    },
+    {
+      "name": "7. GET product 12 (after write test, expect unchanged)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/rest/v1/products?select=id,name,price&id=eq.12" }
+    }
+  ]
+}

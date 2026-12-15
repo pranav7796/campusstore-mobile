@@ -28,3 +28,13 @@ Decisions made while building A6–A10 unattended. Each line says what was decid
 - **The Q8 image update on "Roasted Peanut Chikki" was kept**, because it is the exercise itself, not a temporary test. An md5 fingerprint of the other 15 rows before and after shows nothing else changed.
 - **The manual Table Editor row ("Yellow Highlighter Set") is left for Pranav**, as instructed. All required counts are met without it.
 - **ILIKE example: `'%bottle%'`.** The lower-case pattern matching "Bottle" shows case-insensitivity.
+
+## A8 — read-only Data API
+- **Revoke all, then grant SELECT only** (as instructed), for both `anon` and `authenticated`.
+- **The products policy uses `using (is_available)`**, so the brief's "expose only available products" rule is enforced by the database, not the app.
+- **Existing policies were checked first** (`pg_policies` returned `[]`), so no duplicate policies were created.
+- **API tests used curl rather than Postman**, because Postman isn't installed. The same requests were exported as a Postman collection with blank variables, and running it in Postman is on the TODO list.
+- **The video demo** opens the live REST URLs in Chromium with the key sent as a header (`extraHTTPHeaders`), so the key never shows on screen. The PATCH was sent with `fetch()` from the page, and its real response text was printed on the page.
+- **The `is_available` test used product 16** and was restored to `true` straight away (checked afterwards).
+- **The publishable key was written to `.env`**, which is git-ignored (checked with `git check-ignore`). Every evidence file was grepped for the key before committing.
+- **The "Automatically expose new tables" project setting was left unchanged**, with a recommendation to turn it off in TODO-for-me.md. Changing project settings wasn't part of the task.

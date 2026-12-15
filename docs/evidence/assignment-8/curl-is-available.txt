@@ -1,0 +1,12 @@
+## is_available test — step A: after SQL 'update products set is_available = false where id = 16'
+### GET product 16 (Tritan Sipper)
+$ curl -X GET '{{baseUrl}}/rest/v1/products?select=id,name,is_available&id=eq.16' -H 'apikey: {{publishableKey}}'
+[]
+HTTP 200
+
+## is_available test — step B: after restoring with 'update products set is_available = true where id = 16'
+### GET product 16 (Tritan Sipper)
+$ curl -X GET '{{baseUrl}}/rest/v1/products?select=id,name,is_available&id=eq.16' -H 'apikey: {{publishableKey}}'
+[{"id":16,"name":"Tritan Sipper with Straw","is_available":true}]
+HTTP 200
+

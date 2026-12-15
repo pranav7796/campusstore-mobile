@@ -23,4 +23,12 @@ In the Supabase dashboard, open **Table Editor → products → Insert → Inser
 Click **Save** and take a screenshot of the table showing the new row as your evidence. Lecture Stationery then has 4 products, and the app's header count updates by itself (A10).
 To avoid duplicating rows, don't add this product to `seed.sql`.
 
+## A8: Postman (the brief asks for Postman specifically)
+- [ ] Import `docs/evidence/assignment-8/CampusStore-A8.postman_collection.json` into Postman, then set the collection variables:
+  `baseUrl` = `https://sadwhnrpvyobsfodpplt.supabase.co` and `publishableKey` = the `sb_publishable_…` key from your `.env` (never the secret key).
+- [ ] Run requests 1–7. Requests 1–5 and 7 should return 200, and 6 (PATCH) should return **401 permission denied**. Take screenshots,
+  **blur or crop the apikey value**, and save them in `docs/evidence/assignment-8/`.
+- [ ] Optional but recommended: in Supabase, go to **Integrations → Data API → Settings** and turn **off** "Automatically expose new tables",
+  so future tables aren't granted to the API roles automatically. I didn't change this setting for you.
+
 - [ ] **Be ready for the viva.** Read [`docs/study-guide.md`](study-guide.md).

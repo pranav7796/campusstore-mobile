@@ -1,0 +1,77 @@
+### 1. GET all categories
+$ curl -X GET '{{baseUrl}}/rest/v1/category?select=id,name,image&order=id' -H 'apikey: {{publishableKey}}'
+[{"id":4,"name":"Lecture Stationery","image":"https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?w=400&h=300&fit=crop&q=70"}, 
+ {"id":5,"name":"Late-Night Snacks","image":"https://images.unsplash.com/photo-1599490659213-e2b9527bd087?w=400&h=300&fit=crop&q=70"}, 
+ {"id":6,"name":"Study Gear","image":"https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=400&h=300&fit=crop&q=70"}, 
+ {"id":7,"name":"Bottles & Sippers","image":"https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=400&h=300&fit=crop&q=70"}, 
+ {"id":8,"name":"Hostel Room Essentials","image":"https://images.unsplash.com/photo-1503602642458-232111445657?w=400&h=300&fit=crop&q=70"}, 
+ {"id":9,"name":"Lab Coats & Safety","image":"https://placehold.co/400x300/2C3E66/FFD23F/png?text=Lab+Safety"}]
+HTTP 200
+
+### 2. GET all products
+$ curl -X GET '{{baseUrl}}/rest/v1/products?select=id,name,quantity,price,category_id&order=id' -H 'apikey: {{publishableKey}}'
+[{"id":5,"name":"Ruled Notebook for Lecture Notes","quantity":"180 pages","price":85.00,"category_id":4}, 
+ {"id":6,"name":"Colour Pencil Set for Engineering Drawing","quantity":"Set of 12","price":120.00,"category_id":4}, 
+ {"id":7,"name":"Spiral Sketch Pad","quantity":"A4, 60 sheets","price":150.00,"category_id":4}, 
+ {"id":8,"name":"Masala Potato Chips","quantity":"90 g pack","price":30.00,"category_id":5}, 
+ {"id":9,"name":"Choco-Chip Cookies from the Canteen Bakery","quantity":"Box of 6","price":60.00,"category_id":5}, 
+ {"id":10,"name":"Roasted Peanut Chikki","quantity":"100 g bar","price":25.00,"category_id":5}, 
+ {"id":11,"name":"Exam Clipboard with Pad","quantity":"1 unit","price":95.00,"category_id":6}, 
+ {"id":12,"name":"Wireless Mouse for Library Laptops","quantity":"1 unit","price":449.00,"category_id":6}, 
+ {"id":13,"name":"Over-Ear Headphones","quantity":"1 unit","price":899.00,"category_id":6}, 
+ {"id":14,"name":"Insulated Steel Bottle","quantity":"750 ml","price":349.00,"category_id":7}, 
+ {"id":15,"name":"Packaged Drinking Water","quantity":"1 litre","price":20.00,"category_id":7}, 
+ {"id":16,"name":"Tritan Sipper with Straw","quantity":"600 ml","price":249.00,"category_id":7}, 
+ {"id":17,"name":"Wooden Study Stool","quantity":"1 unit","price":799.00,"category_id":8}, 
+ {"id":18,"name":"Canvas Laundry Tote","quantity":"1 bag","price":199.00,"category_id":8}, 
+ {"id":19,"name":"LED Study Desk Lamp","quantity":"1 unit","price":649.00,"category_id":8}, 
+ {"id":20,"name":"Foldable Clothes Drying Rack","quantity":"1 unit","price":499.00,"category_id":8}]
+HTTP 200
+
+### 3. GET products in category 6 (Study Gear)
+$ curl -X GET '{{baseUrl}}/rest/v1/products?select=id,name,price,category_id&category_id=eq.6&order=id' -H 'apikey: {{publishableKey}}'
+[{"id":11,"name":"Exam Clipboard with Pad","price":95.00,"category_id":6}, 
+ {"id":12,"name":"Wireless Mouse for Library Laptops","price":449.00,"category_id":6}, 
+ {"id":13,"name":"Over-Ear Headphones","price":899.00,"category_id":6}]
+HTTP 200
+
+### 4. GET products under 100, cheapest first
+$ curl -X GET '{{baseUrl}}/rest/v1/products?select=id,name,price&price=lt.100&order=price.asc' -H 'apikey: {{publishableKey}}'
+[{"id":15,"name":"Packaged Drinking Water","price":20.00}, 
+ {"id":10,"name":"Roasted Peanut Chikki","price":25.00}, 
+ {"id":8,"name":"Masala Potato Chips","price":30.00}, 
+ {"id":9,"name":"Choco-Chip Cookies from the Canteen Bakery","price":60.00}, 
+ {"id":5,"name":"Ruled Notebook for Lecture Notes","price":85.00}, 
+ {"id":11,"name":"Exam Clipboard with Pad","price":95.00}]
+HTTP 200
+
+### 5. GET product 12 before the write test
+$ curl -X GET '{{baseUrl}}/rest/v1/products?select=id,name,price&id=eq.12' -H 'apikey: {{publishableKey}}'
+[{"id":12,"name":"Wireless Mouse for Library Laptops","price":449.00}]
+HTTP 200
+
+### 6. PATCH product 12 price to the SAME value (no-op) with the guest key: must be denied
+$ curl -X PATCH '{{baseUrl}}/rest/v1/products?id=eq.12' -H 'apikey: {{publishableKey}}' -H 'Content-Type: application/json' -H 'Prefer: return=representation' -d '{"price":449}'
+{"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT UPDATE ON public.products TO anon;","message":"permission denied for table products"}
+HTTP 401
+
+### 7. POST a new product with the guest key: must be denied
+$ curl -X POST '{{baseUrl}}/rest/v1/products' -H 'apikey: {{publishableKey}}' -H 'Content-Type: application/json' -H 'Prefer: return=representation' -d '{"name":"Hack Test","image":"https://placehold.co/400","quantity":"1","price":1,"category_id":6}'
+{"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT INSERT ON public.products TO anon;","message":"permission denied for table products"}
+HTTP 401
+
+### 8. DELETE product 12 with the guest key: must be denied
+$ curl -X DELETE '{{baseUrl}}/rest/v1/products?id=eq.12' -H 'apikey: {{publishableKey}}'
+{"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT DELETE ON public.products TO anon;","message":"permission denied for table products"}
+HTTP 401
+
+### 9. GET product 12 after the write tests: must be unchanged
+$ curl -X GET '{{baseUrl}}/rest/v1/products?select=id,name,price&id=eq.12' -H 'apikey: {{publishableKey}}'
+[{"id":12,"name":"Wireless Mouse for Library Laptops","price":449.00}]
+HTTP 200
+
+### 10. GET categories with NO apikey header: must be rejected
+$ curl '{{baseUrl}}/rest/v1/category?select=id'
+{"message":"No API key found in request","hint":"No `apikey` request header or url param was found."}
+HTTP 401
+

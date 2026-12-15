@@ -30,6 +30,7 @@ npx expo lint
 | `assignment-5` | Two-column `FlatList` catalog with header and empty states; separate "Category not found" view; final README |
 | `assignment-6` | Supabase project + relational schema (`category`, `products`), constraints, RLS on (`database/schema.sql`) |
 | `assignment-7` | Seeded 6 categories + 16 products by category name (`database/seed.sql`); SQL exercises (`database/queries.sql`) |
+| `assignment-8` | Read-only Data API: revoke all, grant SELECT, SELECT-only RLS policies (`database/permissions.sql`); curl/Postman tests |
 
 ## Assignment 1: Static Home
 
@@ -131,6 +132,20 @@ showing that the A5 app still works.
 
 **Evidence:** [docs/evidence/assignment-7](docs/evidence/assignment-7/query-results.md) has the real query results, Table Editor screenshots, the image URL check and the regression demo.
 The one manual Table Editor insertion is described in [docs/TODO-for-me.md](docs/TODO-for-me.md).
+
+## Assignment 8: Secure, Read-Only Data API
+
+- **Privileges:** [`database/permissions.sql`](database/permissions.sql) first revokes **all** privileges from `anon` and `authenticated`, then grants back only **SELECT** on `category` and `products`.
+- **RLS policies:** RLS stays on, with one SELECT policy per table. Categories are all public. Products are public only while `is_available = true`. There are no write policies.
+- **Keys:** the app may only use the **publishable key**. The database password and the secret/service-role key never leave the Supabase dashboard,
+  because the secret key bypasses RLS and the password is a full database login.
+- **Tests:** these were run with curl and recorded in a browser; the Postman collection has the same requests. Every GET returns rows, filtering by `category_id` and price works,
+  and a no-op PATCH, a POST and a DELETE with the guest key are all refused with `42501 permission denied` (HTTP 401). Prices were unchanged afterwards.
+  Hiding product 16 with `is_available = false` removed it from public reads, and it was restored afterwards.
+- **Postman collection:** [`docs/evidence/assignment-8/CampusStore-A8.postman_collection.json`](docs/evidence/assignment-8/CampusStore-A8.postman_collection.json). Its `baseUrl` and `publishableKey` variables are blank.
+
+**Evidence:** [docs/evidence/assignment-8](docs/evidence/assignment-8/README.md) has the redacted request and response output, the privilege and policy queries,
+dashboard screenshots, a 40 s live API video, and the explanation of exposure vs privileges vs policies.
 
 ## Navigation flow
 
