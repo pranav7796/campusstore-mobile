@@ -19,3 +19,12 @@ Decisions made while building A6–A10 unattended. Each line says what was decid
 - **In A6, all privileges were revoked from `anon` and `authenticated`**, so nothing is exposed until A8 grants exactly SELECT. This follows "prefer explicit table exposure".
 - **The schema was applied once as the migration `a6_campusstore_schema`.** `schema.sql` is deliberately not re-runnable, so tables can't be created twice.
 - **Constraint tests created temporary rows** ("A6 Test Category", "A6 Test Product"). These were deleted afterwards, and both tables were back at 0 rows.
+
+## A7 — seed and queries
+- **6 categories / 16 products**, keeping the A5 catalogue and adding 4 products with temporary `placehold.co` images. The A5 Unsplash photos weren't changed.
+- **"Lab Coats & Safety" stays empty** on purpose. It is the "valid empty category" for the A10 empty state, so no temporary test category is needed.
+- **Categories are resolved by name in the product insert**, not by id. The real ids started at 4, which proves the point.
+- **The seed is idempotent** (`on conflict do nothing`). A re-run inserted 0 rows.
+- **The Q8 image update on "Roasted Peanut Chikki" was kept**, because it is the exercise itself, not a temporary test. An md5 fingerprint of the other 15 rows before and after shows nothing else changed.
+- **The manual Table Editor row ("Yellow Highlighter Set") is left for Pranav**, as instructed. All required counts are met without it.
+- **ILIKE example: `'%bottle%'`.** The lower-case pattern matching "Bottle" shows case-insensitivity.

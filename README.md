@@ -29,6 +29,7 @@ npx expo lint
 | `assignment-4` | Typed `Product` data linked by `categoryId`; `products.filter` per category; reusable `ProductCard` with ADD alert |
 | `assignment-5` | Two-column `FlatList` catalog with header and empty states; separate "Category not found" view; final README |
 | `assignment-6` | Supabase project + relational schema (`category`, `products`), constraints, RLS on (`database/schema.sql`) |
+| `assignment-7` | Seeded 6 categories + 16 products by category name (`database/seed.sql`); SQL exercises (`database/queries.sql`) |
 
 ## Assignment 1: Static Home
 
@@ -113,6 +114,23 @@ so the public API can read nothing yet. No write policies exist. Read access com
 **Evidence:** [docs/evidence/assignment-6](docs/evidence/assignment-6/query-results.md). It covers the constraint tests (negative price, bad category,
 nulls, duplicate name, manual id, delete-restrict), which all ran against the real database, plus Table Editor screenshots and a 47 s demo
 showing that the A5 app still works.
+
+## Assignment 7: Seed and Query the Campus Catalogue
+
+- [`database/seed.sql`](database/seed.sql) batch-inserts **6 categories and 16 products** (3 + 3 + 3 + 3 + 4 + 0).
+  "Lab Coats & Safety" is a real category with no stock yet, and four categories have an odd count (3), so the A10 grid can be tested.
+- Products get their `category_id` by **looking up the category name**, never by guessing ids. The generated ids really did start at 4,
+  because the A6 tests had already used 1–3.
+- **No duplicates:** `on conflict do nothing` (unique `category.name` and unique `(category_id, name)` on products) means
+  a second run inserts 0 rows. I tested this.
+- [`database/queries.sql`](database/queries.sql) has the seven exercises: all rows, one category, `ILIKE` search, price < ₹100,
+  sort by price, `JOIN` with category names, `LEFT JOIN … GROUP BY` counts (including the empty category), and one targeted image update.
+  The update was checked with an md5 fingerprint of every other row, before and after.
+- All 22 image URLs return HTTP 200. The `placehold.co` images are labelled **temporary placeholders**.
+- The app still uses its A5 local arrays.
+
+**Evidence:** [docs/evidence/assignment-7](docs/evidence/assignment-7/query-results.md) has the real query results, Table Editor screenshots, the image URL check and the regression demo.
+The one manual Table Editor insertion is described in [docs/TODO-for-me.md](docs/TODO-for-me.md).
 
 ## Navigation flow
 
