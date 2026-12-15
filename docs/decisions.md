@@ -50,3 +50,13 @@ Decisions made while building A6–A10 unattended. Each line says what was decid
 - **Empty, error and loading states were tested with Playwright network interception** (controlled responses). Missing config was tested with a separate `expo export` built with `EXPO_NO_DOTENV=1`. A plain second dev server didn't work, because Metro's shared cache kept the inlined values.
 - **The database rename test** used category 7 and was restored straight away.
 - **Known web-only quirk (not changed):** `NativeTabs` draws a tab pill over the header on web. It was already in A5 and doesn't happen on native.
+
+## A10 — live product catalogue
+- **`Promise.all`** runs the category query (`maybeSingle`) and the products query (`eq('category_id', id)`) together, because neither depends on the other.
+- **Stale data guard:** each result stores the id it was loaded for (`forId`). If that doesn't match the current route id, the screen shows "loading". This replaced resetting state at the top of the effect, which the project's React lint rule (`react-hooks/set-state-in-effect`) rejects. `isActive` still ignores responses that arrive after cleanup.
+- **Non-numeric ids** (`/category/abc`) go straight to "Category not found" with no request. Otherwise Postgres would reject the bigint cast and it would show as a request *error*.
+- **Odd-count fix:** a `null` cell is appended to the FlatList data and rendered as an empty `View`. Cells use `flex: 1`, so both columns are always equal. The header count uses `products.length`.
+- **`ProductCard` UI is unchanged.** Only its type import moved.
+- **The valid-empty test used the real "Lab Coats & Safety" category** instead of creating a temporary one.
+- **Live-update tests** (price 449 → 479, inserting a test product) were undone afterwards. The final counts were checked with SQL.
+- **The README tail was rewritten** (architecture, schema, setup, security, tests, screenshots), because the A5 sections described local data that no longer exists. The A1–A5 milestone sections were kept.

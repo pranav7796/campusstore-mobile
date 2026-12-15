@@ -1,9 +1,10 @@
 # CampusStore
 
 A mobile app for browsing campus essentials: stationery, snacks, study gear, bottles and hostel-room items.
-It is browse-only. There is no checkout, cart, login or backend.
+It is browse-only: there is no checkout, cart or login. Since Week 3 (A6–A10) the whole catalogue lives in a **Supabase (PostgreSQL)** database
+and the app reads it live through Supabase's read-only Data API.
 
-Built with Expo, Expo Router, TypeScript and React Native core components, using local mock data.
+Built with Expo (SDK 58), Expo Router, TypeScript, React Native core components and `@supabase/supabase-js`.
 
 ## Run it
 
@@ -42,6 +43,7 @@ npx expo lint
 | `assignment-7` | Seeded 6 categories + 16 products by category name (`database/seed.sql`); SQL exercises (`database/queries.sql`) |
 | `assignment-8` | Read-only Data API: revoke all, grant SELECT, SELECT-only RLS policies (`database/permissions.sql`); curl/Postman tests |
 | `assignment-9` | `@supabase/supabase-js` client in `utils/supabase.ts`; Home loads live categories with loading/error/empty states |
+| `assignment-10` | Category screen loads its category (`maybeSingle`) and products (`eq`) with `Promise.all`; local data removed; odd-count spacer |
 
 ## Assignment 1: Static Home
 
@@ -171,103 +173,186 @@ dashboard screenshots, a 40 s live API video, and the explanation of exposure vs
 **Evidence:** [docs/evidence/assignment-9](docs/evidence/assignment-9/README.md). It has the live demo (16/16 checks), a database rename shown after remount and then restored,
 controlled loading/empty/error/network tests (8/8), a missing-config build (3/3), typecheck and lint.
 
+## Assignment 10: Live Product Catalogue
+
+- `Product` moved to [`src/types/product.ts`](src/types/product.ts). It uses `category_id` instead of `categoryId`, and `toProduct()` turns ids into strings and `price` into a `number`.
+- [`src/app/category/[id].tsx`](src/app/category/[id].tsx) reads the route `id`, then runs two independent queries **at the same time** with `Promise.all`:
+  - `category … .eq('id', id).maybeSingle()` returns one row or `null`
+  - `products … .eq('category_id', id)` filters on the **server**, so only this category's products are downloaded
+- `useEffect(..., [id])` fetches again whenever the route id changes. Each result remembers the id it was loaded for (`forId`). If that doesn't match
+  the current id, the screen shows "loading", so a previous category's products can never appear. An `isActive` flag also ignores responses that arrive after cleanup.
+- There are four separate outcomes: **loading**, **request error**, **Category not found** (no row, or an id that isn't a number) and **valid category**.
+  A valid category with 0 products uses the FlatList's `ListEmptyComponent`.
+- **Odd number of products:** one `null` cell is added after the products. It renders an empty `View`, so the last card keeps the same width as the
+  others (`cell: { flex: 1 }`). The header count uses `products.length`, so the spacer is never counted and is never a product.
+- `src/data/categories.ts` and `src/data/products.ts` were **deleted**. All categories and products now come from Supabase.
+- ADD is still a product-specific `Alert` placeholder, with no cart and no writes.
+
+**Evidence:** [docs/evidence/assignment-10](docs/evidence/assignment-10/README.md). It has the live demo (28/28 checks, 51 s), the controlled loading/error/network states (7/7),
+a database price change and a newly inserted product shown after reopening (both undone afterwards), and typecheck/lint.
+
+## Architecture
+
+```
+ Supabase project (PostgreSQL)                               Expo app
+ ┌──────────────────────────────┐   HTTPS (Data API)    ┌───────────────────────────────┐
+ │ category  (id, name, image)  │◄──────────────────────│ utils/supabase.ts             │
+ │ products  (…, category_id →) │  apikey = publishable │   createClient(URL, KEY)      │
+ │ RLS on · SELECT-only grants  │──── JSON rows ───────►│ Home: select category list    │
+ └──────────────────────────────┘                       │ category/[id]: Promise.all(   │
+                                                        │   category maybeSingle,       │
+                                                        │   products eq category_id)    │
+                                                        │ toCategory / toProduct        │
+                                                        │ CategoryCard / ProductCard    │
+                                                        └───────────────────────────────┘
+```
+
+## Schema relationship
+
+```
+category (1) ──────< products (many)
+  id  ◄──────────────  category_id   (NOT NULL, FOREIGN KEY … ON DELETE RESTRICT)
+```
+
+One category has many products, and each product belongs to exactly one category. The full SQL is in [`database/`](database/):
+
+| File | Purpose |
+| --- | --- |
+| [`schema.sql`](database/schema.sql) | Tables, keys, constraints, index, RLS on, API privileges revoked (A6) |
+| [`seed.sql`](database/seed.sql) | 6 categories and 16 products, re-runnable without duplicates (A7) |
+| [`queries.sql`](database/queries.sql) | SQL exercises (A7) |
+| [`permissions.sql`](database/permissions.sql) | Revoke all, grant SELECT, read-only RLS policies (A8) |
+| [`tests/`](database/tests/) | Constraint tests, permission checks, live-update tests |
+
+## Setup
+
+1. `npm install`
+2. Create your own Supabase project, then run `database/schema.sql`, `database/seed.sql` and `database/permissions.sql` in the SQL Editor, in that order.
+3. `cp .env.example .env` and fill in:
+
+   ```
+   EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+   EXPO_PUBLIC_SUPABASE_KEY=sb_publishable_...
+   ```
+
+4. `npx expo start`
+
+## Security model
+
+- **The app only ever has the publishable key.** It is designed to be public, and it makes every request run as the low-privilege `anon` role.
+- **Privileges:** `anon` and `authenticated` have **SELECT only** on `category` and `products`. INSERT, UPDATE and DELETE are not granted.
+- **RLS** is on for both tables. The only policies are SELECT policies: all categories are readable, and products are readable only while `is_available = true`.
+- **Never in the app or the repo:** the database password, the secret/service-role key (it bypasses RLS) and `.env`. Git ignores `.env`, and `.env.example` has blank values.
+- **Tested:** a guest PATCH, POST and DELETE all returned `42501 permission denied` (HTTP 401) and the data was unchanged. See [A8 evidence](docs/evidence/assignment-8/README.md).
+
 ## Navigation flow
 
 ```
 Root Stack (src/app/_layout.tsx)
 ├── (tabs)  ── NativeTabs, header hidden
-│   ├── Home     (tabs)/index.tsx    search + category grid
+│   ├── Home     (tabs)/index.tsx    search + LIVE category grid
 │   └── Explore  (tabs)/explore.tsx  campus tips
 └── category/[id]                    pushed on top of the tabs
-        id valid + products   → FlatList of ProductCards
-        id valid + no products → ListEmptyComponent
-        id unknown            → "Category not found"
+        loading                 → spinner
+        request failed          → "Something went wrong"
+        no such category        → "Category not found"
+        category + products     → 2-column FlatList of ProductCards
+        category, 0 products    → ListEmptyComponent
 
-Home ──tap CategoryCard──► router.push({ pathname: '/category/[id]', params: { id } })
+Home ──tap CategoryCard──► router.push({ pathname: '/category/[id]', params: { id } })   (id = database id as a string)
 category/[id] ──Back──► Home
-ProductCard ──ADD──► Alert ("Cart coming soon")
+ProductCard ──ADD──► Alert ("Cart coming soon"), nothing is written
 ```
 
 ## Folder tree
 
 ```
+database/
+  schema.sql  seed.sql  queries.sql  permissions.sql
+  tests/      a6-constraint-tests.sql  a8-permission-checks.sql  a10-live-update-tests.sql
+utils/
+  supabase.ts            Supabase client (or null + readable error if .env is missing)
 src/
   app/
     _layout.tsx          root Stack
     (tabs)/
       _layout.tsx        NativeTabs: Home + Explore
-      index.tsx          Home
+      index.tsx          Home (live categories)
       explore.tsx        Explore
     category/
-      [id].tsx           dynamic category screen
+      [id].tsx           dynamic category screen (live category + products)
   components/
     CategoryCard.tsx
     ProductCard.tsx
-  data/
-    categories.ts        Category type + 6 categories
-    products.ts          Product type + 12 products
+  types/
+    category.ts          Category, CategoryRow, toCategory
+    product.ts           Product, ProductRow, toProduct
   theme/
     colors.ts            shared palette
+docs/
+  evidence/assignment-6 … assignment-10
+  decisions.md  TODO-for-me.md  study-guide.md  week3-brief.md
+.env.example
 ```
 
 ## TypeScript models
 
 ```ts
-export type Category = {
-  id: string;
-  name: string;
-  image: string;
-};
+// Database rows (numbers come from Postgres)
+type CategoryRow = { id: number; name: string; image: string };
+type ProductRow  = { id: number; name: string; image: string; category_id: number; quantity: string; price: number | string };
 
-export type Product = {
-  id: string;
-  categoryId: string; // refers to Category.id
-  name: string;
-  price: number;      // rupees; "₹" is added in the UI
-  quantity: string;   // pack size, e.g. "Set of 12"
-  image: string;
-};
+// App models (ids are strings because routes are strings; price is a number)
+type Category = { id: string; name: string; image: string };
+type Product  = { id: string; name: string; image: string; category_id: string; quantity: string; price: number };
 
 type CategoryCardProps = { category: Category; onPress: (category: Category) => void };
 type ProductCardProps  = { product: Product;  onAdd: (product: Product) => void };
 ```
 
-## Catalog
+## Catalogue (in Supabase)
 
-| Category ID | Name | Products |
+| DB id | Category | Products |
 | --- | --- | --- |
-| `stationery` | Lecture Stationery | 3 |
-| `snacks` | Late-Night Snacks | 2 |
-| `study-gear` | Study Gear | 3 |
-| `bottles` | Bottles & Sippers | 2 |
-| `room-essentials` | Hostel Room Essentials | 2 |
-| `lab-safety` | Lab Coats & Safety | 0 (empty-state test) |
+| 4 | Lecture Stationery | 3 |
+| 5 | Late-Night Snacks | 3 |
+| 6 | Study Gear | 3 |
+| 7 | Bottles & Sippers | 3 |
+| 8 | Hostel Room Essentials | 4 |
+| 9 | Lab Coats & Safety | 0 (valid empty category) |
+
+The ids start at 4 because the A6 constraint tests used up 1–3. The app never assumes particular ids.
 
 ## Test scenarios
 
-| # | Steps | Expected |
-| --- | --- | --- |
-| 1 | Open the app | Home shows the header (name, tagline, campus badge, location), search box and category grid |
-| 2 | Type `  pens ` in search | Clear button appears; "Searching for: pens" (trimmed) appears |
-| 3 | Type only spaces | Clear button shows, preview stays hidden |
-| 4 | Tap Clear | Input empties; Clear and preview disappear |
-| 5 | Tap each of the 6 category cards | Correct category opens, with its name as the header title |
-| 6 | Open Study Gear | Only the clipboard, mouse and headphones, 2 per row, header says "3 items" |
-| 7 | Tap ADD on Wireless Mouse | Alert: "Cart coming soon", naming the mouse and ₹449 |
-| 8 | Open Lab Coats & Safety | "0 items" header plus "Nothing on the shelf yet" |
-| 9 | Open `/category/999` (Expo web URL or deep link `campusstoremobile://category/999`) | "Category not found" view, no crash |
-| 10 | Press Back on any category screen | Returns to Home; search text and tabs still there |
-| 11 | Switch to Explore and back | Tabs work; category screens open above the tabs |
-| 12 | Turn off network | Images fail, and cards show a lettered fallback block instead |
+| # | Steps | Expected | Result (Expo web) |
+| --- | --- | --- | --- |
+| 1 | Open the app | Home shows the header, search box and 6 **live** categories | ✅ A9/A10 |
+| 2 | Type `notebook`, then tap Clear | "Searching for" preview, then it clears | ✅ |
+| 3 | Open each populated category | Only that category's products; header count matches the database | ✅ all 5 |
+| 4 | Open Lecture Stationery (3 items) | Last card is the same width as the others; header says 3 | ✅ 170/170/170 px |
+| 5 | Open Lab Coats & Safety | "0 items" plus "Nothing on the shelf yet" | ✅ |
+| 6 | Open `/category/999` and `/category/abc` | "Category not found", no crash | ✅ |
+| 7 | Slow, failed or offline request | Loading spinner / "Something went wrong" (not "not found", not empty) | ✅ controlled responses |
+| 8 | Start without `.env` | App opens and Home shows "Supabase is not configured" | ✅ |
+| 9 | Change a price in Supabase, then reopen the category | New price shows (₹449 → ₹479), then restored | ✅ |
+| 10 | Insert a product in Supabase, then reopen its category | It appears (4 items), then deleted | ✅ |
+| 11 | Back, Explore tab | Work as before | ✅ |
+| 12 | Tap ADD | Alert "Cart coming soon" naming the product and price | ⚠️ not testable on web (`Alert` is a no-op there). Check on a phone. |
 
 ## Screenshots
 
-Captured from the Expo web preview at a 390 px phone width. On web, `NativeTabs` draws the tab switcher at the top. On Android and iOS it is a bottom tab bar.
+From the Expo web preview at a 390 px phone width, with live data. On web, `NativeTabs` draws the tab switcher at the top. On Android and iOS it is a bottom tab bar.
 
-| Home | Explore | Products | Empty category | Invalid ID |
+| Home (live) | Odd-count grid | Empty category | Not found | Request error |
 | --- | --- | --- | --- | --- |
-| ![Home](docs/screenshots/home.png) | ![Explore](docs/screenshots/explore.png) | ![Products](docs/screenshots/category-products.png) | ![Empty](docs/screenshots/category-empty.png) | ![Not found](docs/screenshots/category-not-found.png) |
+| ![Home](docs/evidence/assignment-9/live-demo/01-home-live-categories.png) | ![Odd](docs/evidence/assignment-10/live-demo/01-odd-count-equal-width.png) | ![Empty](docs/evidence/assignment-10/live-demo/03-valid-empty-category.png) | ![Not found](docs/evidence/assignment-10/live-demo/04-unknown-id-999.png) | ![Error](docs/evidence/assignment-10/states/02-category-request-error.png) |
+
+Earlier A1–A5 screenshots are in [`docs/screenshots/`](docs/screenshots/).
+
+**Known limitations:** product photos are hot-linked from Unsplash and placehold.co, so a phone without internet, or one where those hosts are blocked,
+shows the lettered fallback block instead. Five items use temporary placehold.co images until real photos are available.
 
 ## Out of scope (on purpose)
 
-No authentication, API calls, database, AsyncStorage, Redux/Context, cart or quantity state, payments, animations or external UI libraries. **ADD** only shows an alert.
+No authentication, cart or quantity state, persistence, Context/Redux, storage uploads, realtime, payments or extra UI libraries. **ADD** only shows an alert and writes nothing.

@@ -1,0 +1,4 @@
+tsc exit 0
+lint exit 0
+--- grep for local catalogue imports:
+none
