@@ -28,6 +28,7 @@ npx expo lint
 | `assignment-3` | Root Stack + `(tabs)` group; one dynamic `category/[id]` screen; "Category not found" fallback |
 | `assignment-4` | Typed `Product` data linked by `categoryId`; `products.filter` per category; reusable `ProductCard` with ADD alert |
 | `assignment-5` | Two-column `FlatList` catalog with header and empty states; separate "Category not found" view; final README |
+| `assignment-6` | Supabase project + relational schema (`category`, `products`), constraints, RLS on (`database/schema.sql`) |
 
 ## Assignment 1: Static Home
 
@@ -84,6 +85,34 @@ npx expo lint
 - `SafeAreaView` uses `edges={['left', 'right', 'bottom']}` on the category screen because the Stack header already handles the top inset.
 
 ---
+
+## Assignment 6: CampusStore Database (Supabase)
+
+Week 3 moves the catalogue to a Supabase (PostgreSQL) backend. The app itself is unchanged in A6 and still uses the A5 local arrays.
+
+**Schema** ([`database/schema.sql`](database/schema.sql)), applied once to my own development project:
+
+| Table | Columns | Rules |
+| --- | --- | --- |
+| `category` | `id`, `name`, `image`, `created_at` | `id` generated identity primary key; `name` unique, not null; `image` not null; `created_at` defaults to `now()` |
+| `products` | `id`, `name`, `image`, `quantity`, `price`, `category_id`, `stock`, `is_available`, `created_at` | `price numeric(10,2)` with `check (price >= 0)`; `category_id` not null, foreign key to `category.id` with `on delete restrict`; `stock >= 0`, default 0; `is_available` default true; unique `(category_id, name)` |
+
+**One-to-many relationship:** one category has many products, and every product has exactly one category.
+`products.category_id` stores the `id` of its category. The foreign key rejects a product that points at a category
+which doesn't exist, and `on delete restrict` stops a category from being deleted while products still use it,
+so a product can never be orphaned.
+
+```
+category (1) ──────< products (many)
+  id  ◄──────────────  category_id
+```
+
+**Security:** Row Level Security is enabled on both tables, and every privilege is revoked from the API roles (`anon`, `authenticated`),
+so the public API can read nothing yet. No write policies exist. Read access comes in A8.
+
+**Evidence:** [docs/evidence/assignment-6](docs/evidence/assignment-6/query-results.md). It covers the constraint tests (negative price, bad category,
+nulls, duplicate name, manual id, delete-restrict), which all ran against the real database, plus Table Editor screenshots and a 47 s demo
+showing that the A5 app still works.
 
 ## Navigation flow
 

@@ -1,0 +1,21 @@
+# Decisions log (Week 3, Assignments 6–10)
+
+Decisions made while building A6–A10 unattended. Each line says what was decided and why.
+
+## Setup
+- **Supabase CLI** was installed as a dev dependency (`supabase` in `devDependencies`) and `supabase init` was run, which created `supabase/config.jsonc` (no secrets in it). It is not used by the app at runtime; all SQL was run through the Supabase MCP tools, as instructed.
+- **The brief was saved as [`docs/week3-brief.md`](week3-brief.md)**, because no `week3-brief.md` file existed in the repo. It is copied from the text pasted into the chat.
+- **GitHub:** the repo `pranav7796/campusstore-mobile` has been renamed to `pranav7796/react-native-assignments`, and the old URL redirects. The `origin` remote was updated to the new URL. Pushes are normal fast-forwards; nothing is force-pushed.
+- **No Android emulator** was installed (`adb` not found), so the app was tested on **Expo web** with Playwright in a temp folder outside the repo.
+- **Database screenshots** come from the real Supabase dashboard, opened in the logged-in Chrome browser.
+
+## A6 — schema
+- **`bigint generated always as identity`** for both ids. "Always" means ids can't be typed by hand, which test T7 proves.
+- **`price numeric(10,2)`** stores exact money values in rupees and paise, with `check (price >= 0)`.
+- **`quantity text`**, because pack sizes mix numbers and words ("750 ml", "Box of 6").
+- **The optional `stock` and `is_available` columns were added.** `stock` defaults to 0 with a `>= 0` check, and `is_available` defaults to true. `is_available` lets A8 show that a hidden product disappears from public reads without deleting it.
+- **`unique (category_id, name)` on products**, so running the seed twice can never duplicate a product (`on conflict do nothing`).
+- **An index on `products.category_id`**, because the app filters products by category on every category screen.
+- **In A6, all privileges were revoked from `anon` and `authenticated`**, so nothing is exposed until A8 grants exactly SELECT. This follows "prefer explicit table exposure".
+- **The schema was applied once as the migration `a6_campusstore_schema`.** `schema.sql` is deliberately not re-runnable, so tables can't be created twice.
+- **Constraint tests created temporary rows** ("A6 Test Category", "A6 Test Product"). These were deleted afterwards, and both tables were back at 0 rows.
