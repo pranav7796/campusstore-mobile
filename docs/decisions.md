@@ -60,3 +60,10 @@ Decisions made while building A6–A10 unattended. Each line says what was decid
 - **The valid-empty test used the real "Lab Coats & Safety" category** instead of creating a temporary one.
 - **Live-update tests** (price 449 → 479, inserting a test product) were undone afterwards. The final counts were checked with SQL.
 - **The README tail was rewritten** (architecture, schema, setup, security, tests, screenshots), because the A5 sections described local data that no longer exists. The A1–A5 milestone sections were kept.
+
+## Follow-up (2026-12-15, after A10)
+- Pranav asked Claude to finish the TODO items itself. Claude did the **A7 manual Table Editor insert** through the real dashboard UI
+  (not SQL) with the planned values, so the row is genuinely a Table Editor insertion. Lecture Stationery now has 4 products and
+  the catalogue has 17. The three other categories with 3 products still cover the odd-count grid case.
+- **"Automatically expose new tables" turned off.** It only changes default privileges for *future* tables. The explicit A8 grants
+  are untouched, and reads and the denied PATCH were re-checked with curl afterwards.

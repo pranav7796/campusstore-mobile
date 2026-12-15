@@ -314,14 +314,14 @@ type ProductCardProps  = { product: Product;  onAdd: (product: Product) => void 
 
 | DB id | Category | Products |
 | --- | --- | --- |
-| 4 | Lecture Stationery | 3 |
+| 4 | Lecture Stationery | 4 (3 seeded + 1 added by hand in Table Editor) |
 | 5 | Late-Night Snacks | 3 |
 | 6 | Study Gear | 3 |
 | 7 | Bottles & Sippers | 3 |
 | 8 | Hostel Room Essentials | 4 |
 | 9 | Lab Coats & Safety | 0 (valid empty category) |
 
-The ids start at 4 because the A6 constraint tests used up 1–3. The app never assumes particular ids.
+Total: 17 products. The ids start at 4 because the A6 constraint tests used up 1–3. The app never assumes particular ids.
 
 ## Test scenarios
 
@@ -330,7 +330,7 @@ The ids start at 4 because the A6 constraint tests used up 1–3. The app never 
 | 1 | Open the app | Home shows the header, search box and 6 **live** categories | ✅ A9/A10 |
 | 2 | Type `notebook`, then tap Clear | "Searching for" preview, then it clears | ✅ |
 | 3 | Open each populated category | Only that category's products; header count matches the database | ✅ all 5 |
-| 4 | Open Lecture Stationery (3 items) | Last card is the same width as the others; header says 3 | ✅ 170/170/170 px |
+| 4 | Open a 3-item category (Lecture Stationery at test time; now use Study Gear, Snacks or Bottles) | Last card is the same width as the others; header says 3 | ✅ 170/170/170 px |
 | 5 | Open Lab Coats & Safety | "0 items" plus "Nothing on the shelf yet" | ✅ |
 | 6 | Open `/category/999` and `/category/abc` | "Category not found", no crash | ✅ |
 | 7 | Slow, failed or offline request | Loading spinner / "Something went wrong" (not "not found", not empty) | ✅ controlled responses |
